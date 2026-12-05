@@ -1,4 +1,4 @@
-  name: Build APK
+name: Build APK
 
 on: [push]
 
@@ -15,34 +15,36 @@ jobs:
           distribution: 'temurin'
       
       - name: Install Gradle
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gradle
+        run: sudo apt-get install -y gradle
       
       - name: Generate Gradle Wrapper
-        run: |
-          gradle wrapper --gradle-version 8.2
+        run: gradle wrapper --gradle-version 8.2
       
-      - name: Setup Android SDK manually
+      - name: Enable KVM group perms
         run: |
-          mkdir -p $ANDROID_HOME/cmdline-tools
-          cd $ANDROID_HOME/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q commandlinetools-linux-11076708_latest.zip
-          mv cmdline-tools latest
-          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      
+      - name: AVD cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34
+      
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
       
       - name: Create local.properties
-        run: echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
       
       - name: Build Debug APK
         run: ./gradlew assembleDebug
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
