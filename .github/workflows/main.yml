@@ -1,4 +1,4 @@
-name: Build APK
+  name: Build APK
 
 on: [push]
 
@@ -23,12 +23,21 @@ jobs:
         run: |
           gradle wrapper --gradle-version 8.2
       
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      
-      - name: Accept Android SDK licenses
+      - name: Setup Android SDK manually
         run: |
-          yes | sdkmanager --licenses || true
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          cd $ANDROID_HOME/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q commandlinetools-linux-11076708_latest.zip
+          mv cmdline-tools latest
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+      
+      - name: Create local.properties
+        run: echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
       
       - name: Build Debug APK
         run: ./gradlew assembleDebug
