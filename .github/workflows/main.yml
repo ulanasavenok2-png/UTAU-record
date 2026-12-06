@@ -16,23 +16,17 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Install Android SDK manually
-      run: |
-        sudo mkdir -p /opt/android-sdk/cmdline-tools
-        cd /tmp
-        wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-        unzip -q commandlinetools-linux-11076708_latest.zip
-        sudo mv cmdline-tools /opt/android-sdk/cmdline-tools/latest
-        export PATH=/opt/android-sdk/cmdline-tools/latest/bin:$PATH
-        yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-        /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-        echo "ANDROID_HOME=/opt/android-sdk" >> $GITHUB_ENV
-        echo "sdk.dir=/opt/android-sdk" > local.properties
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+
+    - name: Create gradlew
+      run: gradle wrapper --gradle-version 8.2
+
+    - name: Create local.properties
+      run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
     - name: Build APK
-      run: |
-        chmod +x gradlew
-        ./gradlew assembleDebug
+      run: ./gradlew assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
